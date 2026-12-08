@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>NutriLens Offline — Photo Food &amp; Nutrition Label Analyzer</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%232a6b46'/%3E%3Cpath d='M16 7c5.5 0 9 4.5 9 9.5C25 22 20.5 25 16 25s-9-3-9-8.5C7 11.5 10.5 7 16 7zm0 3.5c-3 0-5.5 2.4-5.5 5.5 0 3.2 2.4 5.5 5.5 5.5 3.1 0 5.5-2.3 5.5-5.5 0-3.1-2.5-5.5-5.5-5.5z' fill='%23aef2c2'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="#meal-analyzer">
+        <span class="brand-mark" aria-hidden="true">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <path d="M12 3c5 0 8 4 8 9a8 8 0 1 1-16 0c0-5 3-9 8-9Z" />
+            <circle cx="12" cy="12" r="3" />
+          </svg>
+        </span>
+        <span>NutriLens Offline</span>
+      </a>
+
+      <nav class="nav-tabs" role="tablist" aria-label="NutriLens Views">
+        <button type="button" class="nav-tab" role="tab" id="tab-meal" aria-selected="true" aria-controls="panel-meal" data-view-target="meal-analyzer">Photo Analyzer</button>
+        <button type="button" class="nav-tab" role="tab" id="tab-label" aria-selected="false" aria-controls="panel-label" data-view-target="label-ocr">Label OCR</button>
+        <button type="button" class="nav-tab" role="tab" id="tab-lookup" aria-selected="false" aria-controls="panel-lookup" data-view-target="food-lookup">Food Lookup</button>
+        <button type="button" class="nav-tab" role="tab" id="tab-log" aria-selected="false" aria-controls="panel-log" data-view-target="daily-log">Meal Log &amp; Export</button>
+      </nav>
+
+      <div class="status-pill" id="runtime-status-pill">
+        <span class="status-dot" aria-hidden="true"></span>
+        <span id="runtime-status-text">100% Offline • Local SQLite</span>
+      </div>
+    </div>
+  </header>
+
+  <main class="page-shell">
+    <div class="hero-header">
+      <div>
+        <p class="eyebrow">Botanical Editorial Nutrition Lab</p>
+        <h1 class="hero-title" id="active-view-title">Photo Meal Analyzer</h1>
+      </div>
+      <p class="hero-sub">Heuristic portion, OCR, and USDA/IFCT SQLite lookup running locally on CPU.</p>
+    </div>
+
+    <!-- Panel 1: Photo Meal Analyzer -->
+    <section id="panel-meal" role="tabpanel" aria-labelledby="tab-meal" data-view-panel="meal-analyzer">
+      <div class="panel-grid">
+        <div class="card">
+          <div class="card-head">
+            <h2 class="card-title">1. Input &amp; Calibration</h2>
+            <span class="pill">Local Image Buffer</span>
+          </div>
+
+          <div class="photo-stage">
+            <canvas id="meal-preview-canvas" class="photo-canvas" width="560" height="340" aria-label="Meal photo preview"></canvas>
+            <div class="photo-actions">
+              <span class="photo-badge" id="meal-filename">sample_salmon_bowl.png</span>
+              <label class="btn btn-sm" for="meal-file-input">
+                Upload Photo
+                <input id="meal-file-input" type="file" accept="image/png,image/jpeg,image/webp,image/bmp" hidden>
+              </label>
+            </div>
+          </div>
+
+          <span class="field-label">Sample Dish Hints</span>
+          <div class="chip-row" id="sample-dish-chips">
+            <button type="button" class="chip-btn active" data-sample-meal="salmon-quinoa">Salmon Quinoa Bowl</button>
+            <button type="button" class="chip-btn" data-sample-meal="dal-tadka-rice">Dal Tadka &amp; Rice</button>
+            <button type="button" class="chip-btn" data-sample-meal="masala-dosa">Masala Dosa</button>
+          </div>
+
+          <label class="field-label" for="dish-hint-input">Optional Dish Hint</label>
+          <input id="dish-hint-input" class="input" type="text" value="Salmon Quinoa Bowl" placeholder="e.g. dal tadka, grilled chicken, masala dosa">
+
+          <div class="range-box">
+            <div class="range-top">
+              <span class="field-label" style="margin:0;">Plate Diameter</span>
+              <span class="range-value" id="plate-cm-value">26 cm</span>
+            </div>
+            <input id="plate-cm-slider" class="range-input" type="range" min="18" max="34" step="1" value="26" aria-label="Plate diameter in centimeters">
+          </div>
+
+          <div class="range-box">
+            <div class="range-top">
+              <span class="field-label" style="margin:0;">Portion Scale</span>
+              <span class="range-value" id="scale-factor-value">1.0x</span>
+            </div>
+            <input id="scale-factor-slider" class="range-input" type="range" min="0.5" max="2.0" step="0.1" value="1.0" aria-label="Portion scale multiplier">
+          </div>
+
+          <span class="field-label">Meal Type</span>
+          <div class="segmented" id="meal-type-group" role="group" aria-label="Meal type">
+            <button type="button" class="seg-btn" data-meal-type="breakfast">Breakfast</button>
+            <button type="button" class="seg-btn active" data-meal-type="lunch">Lunch</button>
+            <button type="button" class="seg-btn" data-meal-type="dinner">Dinner</button>
+            <button type="button" class="seg-btn" data-meal-type="snack">Snack</button>
+          </div>
+
+          <button type="button" id="analyze-meal-btn" class="btn btn-primary">Analyze Meal Locally</button>
+          <p class="sub-caption">CPU-only offline inference • Zero cloud uploads</p>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <h2 class="card-title">2. Heuristic Nutrition &amp; Portion Analysis</h2>
+              <p class="hero-sub" id="meal-match-subtitle">Matched profile: Salmon Quinoa Bowl (USDA)</p>
+            </div>
+            <span class="pill pill-green" id="meal-confidence-pill">Confidence: Moderate</span>
+          </div>
+
+          <div class="uncertainty-box">
+            <div class="card-head" style="margin-bottom:4px;">
+              <span class="field-label" style="margin:0;">Portion Uncertainty Bands</span>
+              <span class="pill">Calorie &amp; Mass Range</span>
+            </div>
+            <div class="triad-grid">
+              <div class="triad-cell">
+                <span class="triad-label">Low Est.</span>
+                <span class="triad-val" id="kcal-low">478 kcal</span>
+                <span class="triad-sub" id="grams-low">344 g</span>
+              </div>
+              <div class="triad-cell primary">
+                <span class="triad-label">Mid (Primary)</span>
+                <span class="triad-val" id="kcal-mid">562 kcal</span>
+                <span class="triad-sub" id="grams-mid">410 g</span>
+              </div>
+              <div class="triad-cell">
+                <span class="triad-label">High Est.</span>
+                <span class="triad-val" id="kcal-high">652 kcal</span>
+                <span class="triad-sub" id="grams-high">476 g</span>
+              </div>
+            </div>
+            <div class="band-track" aria-hidden="true">
+              <div class="band-fill"></div>
+            </div>
+            <div class="band-legend">
+              <span>-16% conservative</span>
+              <span>Midpoint</span>
+              <span>+16% generous</span>
+            </div>
+          </div>
+
+          <span class="field-label">Macronutrient Breakdown</span>
+          <div class="macro-list" id="macro-bars"></div>
+
+          <span class="field-label">Key Micronutrients</span>
+          <div class="micro-grid" id="micro-grid"></div>
+
+          <span class="field-label">Detected Visual Pigment Profile</span>
+          <div class="pigment-row" id="pigment-pills"></div>
+
+          <button type="button" id="log-meal-btn" class="btn btn-primary" style="margin-top:4px;">Log Estimate to Daily Diary</button>
+          <div class="toast" id="meal-log-toast" hidden></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Panel 2: Nutrition Label OCR -->
+    <section id="panel-label" role="tabpanel" aria-labelledby="tab-label" data-view-panel="label-ocr" hidden>
+      <div class="panel-grid">
+        <div class="card">
+          <div class="card-head">
+            <h2 class="card-title">1. Label Photo or OCR Text</h2>
+            <span class="pill">Built-in Pillow OCR + Optional Tesseract</span>
+          </div>
+
+          <div class="photo-stage">
+            <canvas id="label-preview-canvas" class="photo-canvas" width="520" height="300" aria-label="Nutrition label preview"></canvas>
+            <div class="photo-actions">
+              <span class="photo-badge" id="label-filename">sample_nutrition_label.png</span>
+              <label class="btn btn-sm" for="label-file-input">
+                Upload Label
+                <input id="label-file-input" type="file" accept="image/png,image/jpeg,image/webp,image/bmp" hidden>
+              </label>
+            </div>
+          </div>
+
+          <div class="toolbar">
+            <button type="button" id="load-sample-label-btn" class="btn btn-sm">Load Sample Label</button>
+            <select id="ocr-engine-select" class="select" aria-label="OCR engine">
+              <option value="auto">Auto (Tesseract / Built-in)</option>
+              <option value="builtin">Built-in Offline Glyph OCR</option>
+            </select>
+          </div>
+
+          <label class="field-label" for="label-raw-text">Raw / Editable OCR Text</label>
+          <textarea id="label-raw-text" class="textarea" aria-label="Raw nutrition label text"></textarea>
+          <button type="button" id="scan-label-btn" class="btn btn-primary">Parse &amp; Extract Nutrition Facts</button>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <h2 class="card-title">2. Extracted Nutrition Facts</h2>
+            <span class="pill pill-green" id="label-engine-pill">Engine: ready</span>
+          </div>
+
+          <div class="facts-card" id="facts-preview">
+            <h3 class="facts-title">Nutrition Facts</h3>
+            <div class="facts-line"><span>Serving size</span><strong id="lbl-serving">1 cup (228g)</strong></div>
+            <div class="facts-line big"><span>Calories</span><strong id="lbl-calories">250 kcal</strong></div>
+            <div class="facts-line"><span>Total Fat</span><strong id="lbl-fat">8 g</strong></div>
+            <div class="facts-line"><span>Saturated Fat</span><strong id="lbl-sat-fat">3 g</strong></div>
+            <div class="facts-line"><span>Sodium</span><strong id="lbl-sodium">470 mg</strong></div>
+            <div class="facts-line"><span>Total Carbohydrate</span><strong id="lbl-carbs">31 g</strong></div>
+            <div class="facts-line"><span>Dietary Fiber</span><strong id="lbl-fiber">5 g</strong></div>
+            <div class="facts-line"><span>Total Sugars</span><strong id="lbl-sugars">6 g</strong></div>
+            <div class="facts-line"><span>Protein</span><strong id="lbl-protein">12 g</strong></div>
+            <div class="facts-line"><span>Calcium / Iron / Potassium</span><strong id="lbl-micros">260 / 4 / 420 mg</strong></div>
+          </div>
+
+          <div class="alert" id="atwater-warning-box" hidden></div>
+
+          <button type="button" id="log-label-btn" class="btn btn-primary">Log Serving to Daily Diary</button>
+          <div class="toast" id="label-log-toast" hidden></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Panel 3: USDA / IFCT Food Lookup -->
+    <section id="panel-lookup" role="tabpanel" aria-labelledby="tab-lookup" data-view-panel="food-lookup" hidden>
+      <div class="card">
+        <div class="card-head">
+          <div>
+            <h2 class="card-title">Embedded USDA SR Legacy &amp; IFCT Reference Lookup</h2>
+            <p class="hero-sub">Instant offline fuzzy search across Indian &amp; global staple nutrition profiles (per 100g).</p>
+          </div>
+          <span class="pill pill-green" id="db-count-pill">Local Reference Set</span>
+        </div>
+
+        <div class="toolbar">
+          <input id="food-search-input" class="input" type="search" placeholder="Search foods (e.g. dal tadka, quinoa, paneer, oats, dosa)..." aria-label="Search food database">
+          <select id="food-source-select" class="select" aria-label="Filter food database source">
+            <option value="ALL">All Sources (USDA + IFCT)</option>
+            <option value="IFCT">IFCT (Indian Foods)</option>
+            <option value="USDA">USDA SR Legacy</option>
+          </select>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Food Item</th>
+                <th>Source</th>
+                <th>Serving</th>
+                <th>Calories</th>
+                <th>Protein</th>
+                <th>Carbs</th>
+                <th>Fiber</th>
+                <th>Fat</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody id="food-table-body"></tbody>
+          </table>
+        </div>
+        <div class="toast" id="lookup-log-toast" hidden></div>
+      </div>
+    </section>
+
+    <!-- Panel 4: Meal Log & Export -->
+    <section id="panel-log" role="tabpanel" aria-labelledby="tab-log" data-view-panel="daily-log" hidden>
+      <div class="card">
+        <div class="card-head">
+          <div>
+            <h2 class="card-title">Offline Daily Meal Log &amp; Summary</h2>
+            <p class="hero-sub">Stored in local SQLite (or browser session in static preview) with formula-safe CSV/JSON export.</p>
+          </div>
+          <div class="chip-row">
+            <button type="button" id="export-csv-btn" class="btn btn-sm">Export CSV</button>
+            <button type="button" id="export-json-btn" class="btn btn-sm">Export JSON</button>
+          </div>
+        </div>
+
+        <div class="triad-grid" style="margin-bottom:16px;">
+          <div class="triad-cell primary">
+            <span class="triad-label">Daily Calorie Range</span>
+            <span class="triad-val" id="summary-kcal-range">0 kcal</span>
+            <span class="triad-sub" id="summary-meal-count">0 meals logged</span>
+          </div>
+          <div class="triad-cell">
+            <span class="triad-label">Macros (P / C / F)</span>
+            <span class="triad-val" id="summary-macros">0g / 0g / 0g</span>
+            <span class="triad-sub" id="summary-fiber">Fiber: 0 g</span>
+          </div>
+          <div class="triad-cell">
+            <span class="triad-label">Sodium &amp; Potassium</span>
+            <span class="triad-val" id="summary-electrolytes">0 / 0 mg</span>
+            <span class="triad-sub" id="summary-micros">Fe 0 mg • Ca 0 mg</span>
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Meal</th>
+                <th>Food Item</th>
+                <th>Source</th>
+                <th>Grams</th>
+                <th>Calories (Range)</th>
+                <th>Protein</th>
+                <th>Carbs</th>
+                <th>Fat</th>
+                <th>Remove</th>
+              </tr>
+            </thead>
+            <tbody id="meal-log-body"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <aside class="disclaimer-banner" role="note">
+      <strong style="flex-shrink:0;">Disclaimer:</strong>
+      <span>
+        NutriLens Offline provides local CPU-only computer vision heuristics, OCR extractions, and embedded USDA/IFCT reference averages. Automated estimates <strong>can make mistakes</strong> with hidden cooking oils, sauces, density, or label glare, and are not clinical or medical dietary advice.
+      </span>
+    </aside>
+  </main>
+
+  <script type="module" src="./app.js"></script>
+</body>
+</html>
