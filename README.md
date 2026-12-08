@@ -1,7 +1,7 @@
 # NutriLens Offline
 
 
-[![Open in GitHub Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/arsh1501a-cpu/nutrilens-offline)
+[![Cross-OS CI](https://github.com/arsh1501a-cpu/nutrilens-offline/actions/workflows/ci.yml/badge.svg)](https://github.com/arsh1501a-cpu/nutrilens-offline/actions/workflows/ci.yml) [![Open in GitHub Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/arsh1501a-cpu/nutrilens-offline)
 
 **NutriLens Offline** is a 100% local, CPU-only photo meal analyzer, nutrition-label OCR extractor, and embedded USDA / IFCT SQLite food composition workbench. It runs completely offline with zero cloud uploads, zero GPU dependencies, and explicit calorie/macronutrient uncertainty ranges.
 
