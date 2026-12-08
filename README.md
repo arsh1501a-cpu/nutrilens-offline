@@ -1,5 +1,8 @@
 # NutriLens Offline
 
+
+[![Open in GitHub Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/arsh1501a-cpu/nutrilens-offline)
+
 **NutriLens Offline** is a 100% local, CPU-only photo meal analyzer, nutrition-label OCR extractor, and embedded USDA / IFCT SQLite food composition workbench. It runs completely offline with zero cloud uploads, zero GPU dependencies, and explicit calorie/macronutrient uncertainty ranges.
 
 ## Features
@@ -52,3 +55,17 @@ nutrilens serve --port 8765
 - **Not Medical Advice:** Food composition values from embedded USDA/IFCT reference entries are general averages and are NOT a substitute for clinical dietetics, allergy verification, or medical advice. Always back up important records before relying on outputs.
 
 THIS SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED. See [LICENSE](LICENSE) for full MIT terms.
+
+---
+
+## Try It Safely in 15 Seconds (Cloud Sandbox & Honest Feedback)
+
+- **Free Browser Sandbox:** Click [**Open in GitHub Codespaces**](https://codespaces.new/arsh1501a-cpu/nutrilens-offline) to spin up a clean container with dependencies pre-installed (uses free monthly GitHub quota, zero local changes).
+- **Read-Only / Isolated Local Check:**
+```bash
+git clone https://github.com/arsh1501a-cpu/nutrilens-offline.git && cd nutrilens-offline
+pip install -r requirements.txt && pip install -e .
+python -m pytest -q tests
+nutrilens init-db && nutrilens lookup "dal tadka"
+```
+- **Leave Independent Feedback:** Submit a [**Tester Review**](https://github.com/arsh1501a-cpu/nutrilens-offline/issues/new?template=tester-review.yml) or join [**GitHub Discussions**](https://github.com/arsh1501a-cpu/nutrilens-offline/discussions).
